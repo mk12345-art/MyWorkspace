@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ブロック崩し</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-container">
+    <h1>ブロック崩し</h1>
+    <div class="status">
+      <span id="score">スコア: 0</span>
+      <span id="lives">残機: 5</span>
+    </div>
+    <canvas id="gameCanvas" width="640" height="480"></canvas>
+    <p class="hint">矢印キーまたはマウスで操作。5回失敗するとゲームオーバー。</p>
+  </div>
+  <script src="block.js"></script>
+</body>
+</html>

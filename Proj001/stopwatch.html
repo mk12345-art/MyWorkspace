@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ストップウォッチ</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            min-width: 350px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 32px;
+        }
+
+        .display {
+            background: #f0f0f0;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            font-size: 56px;
+            font-weight: bold;
+            color: #667eea;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 2px;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            min-width: 100px;
+        }
+
+        #startBtn {
+            background-color: #667eea;
+            color: white;
+        }
+
+        #startBtn:hover:not(:disabled) {
+            background-color: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        #pauseBtn {
+            background-color: #f39c12;
+            color: white;
+        }
+
+        #pauseBtn:hover:not(:disabled) {
+            background-color: #e67e22;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(243, 156, 18, 0.3);
+        }
+
+        #resetBtn {
+            background-color: #e74c3c;
+            color: white;
+        }
+
+        #resetBtn:hover:not(:disabled) {
+            background-color: #c0392b;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(231, 76, 60, 0.3);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .laps {
+            margin-top: 30px;
+            text-align: left;
+        }
+
+        .laps h2 {
+            color: #333;
+            font-size: 18px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .lap-list {
+            max-height: 200px;
+            overflow-y: auto;
+            background: #f9f9f9;
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .lap-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+            color: #333;
+        }
+
+        .lap-item:last-child {
+            border-bottom: none;
+        }
+
+        #lapBtn {
+            background-color: #27ae60;
+            color: white;
+            margin-top: 15px;
+        }
+
+        #lapBtn:hover:not(:disabled) {
+            background-color: #229954;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(39, 174, 96, 0.3);
+        }
+
+        .empty-laps {
+            color: #999;
+            text-align: center;
+            padding: 20px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⏱️ ストップウォッチ</h1>
+        
+        <div class="display" id="display">
+            00:00:00.00
+        </div>
+
+        <div class="buttons">
+            <button id="startBtn">スタート</button>
+            <button id="pauseBtn" disabled>一時停止</button>
+            <button id="resetBtn">リセット</button>
+            <button id="lapBtn" disabled>ラップ</button>
+        </div>
+
+        <div class="laps">
+            <h2>ラップタイム</h2>
+            <div class="lap-list" id="lapList">
+                <div class="empty-laps">ラップがありません</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let centiseconds = 0;
+        let seconds = 0;
+        let minutes = 0;
+        let hours = 0;
+        let isRunning = false;
+        let intervalId = null;
+        let lapCount = 0;
+
+        const display = document.getElementById('display');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const lapBtn = document.getElementById('lapBtn');
+        const lapList = document.getElementById('lapList');
+
+        function updateDisplay() {
+            const h = String(hours).padStart(2, '0');
+            const m = String(minutes).padStart(2, '0');
+            const s = String(seconds).padStart(2, '0');
+            const cs = String(centiseconds).padStart(2, '0');
+            display.textContent = `${h}:${m}:${s}.${cs}`;
+        }
+
+        function increment() {
+            centiseconds++;
+
+            if (centiseconds >= 100) {
+                centiseconds = 0;
+                seconds++;
+            }
+
+            if (seconds >= 60) {
+                seconds = 0;
+                minutes++;
+            }
+
+            if (minutes >= 60) {
+                minutes = 0;
+                hours++;
+            }
+
+            updateDisplay();
+        }
+
+        function formatTime() {
+            const h = String(hours).padStart(2, '0');
+            const m = String(minutes).padStart(2, '0');
+            const s = String(seconds).padStart(2, '0');
+            const cs = String(centiseconds).padStart(2, '0');
+            return `${h}:${m}:${s}.${cs}`;
+        }
+
+        startBtn.addEventListener('click', () => {
+            if (!isRunning) {
+                isRunning = true;
+                startBtn.disabled = true;
+                pauseBtn.disabled = false;
+                lapBtn.disabled = false;
+                
+                intervalId = setInterval(increment, 10);
+            }
+        });
+
+        pauseBtn.addEventListener('click', () => {
+            isRunning = false;
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            lapBtn.disabled = true;
+            
+            clearInterval(intervalId);
+        });
+
+        resetBtn.addEventListener('click', () => {
+            isRunning = false;
+            centiseconds = 0;
+            seconds = 0;
+            minutes = 0;
+            hours = 0;
+            lapCount = 0;
+            
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            lapBtn.disabled = true;
+            
+            clearInterval(intervalId);
+            updateDisplay();
+            lapList.innerHTML = '<div class="empty-laps">ラップがありません</div>';
+        });
+
+        lapBtn.addEventListener('click', () => {
+            lapCount++;
+            const lapTime = formatTime();
+            
+            if (lapList.querySelector('.empty-laps')) {
+                lapList.innerHTML = '';
+            }
+            
+            const lapItem = document.createElement('div');
+            lapItem.className = 'lap-item';
+            lapItem.innerHTML = `<span>ラップ ${lapCount}</span><span>${lapTime}</span>`;
+            lapList.appendChild(lapItem);
+        });
+
+        updateDisplay();
+    </script>
+</body>
+</html>
